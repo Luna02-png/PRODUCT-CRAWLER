@@ -5,7 +5,7 @@ Dán link vào Google Sheet, bấm menu, worker trên máy Windows tự cào s�
 ## 1. Dùng hằng ngày
 1. Sheet **CRAWLER CONTROL**: cột C dán link, tích cột A (RUN). Chỉ dòng có tích mới được quét.
 2. Menu **▶ QUÉT LINK ĐÃ TÍCH**. Worker nhận link trong khoảng 10 giây. Bấm trùng không sao, link đang chờ hoặc đang chạy được bỏ qua.
-3. Xem kết quả ở **PRODUCT VIEW**, xem tiến độ ở cột STATUS hoặc menu **TIẾN ĐỘ / DỪNG**.
+3. Xem kết quả ở **PRODUCT VIEW**. Cột STATUS ghi trang mấy, sản phẩm thứ mấy, đã lưu bao nhiêu. SIHI lưu sau mỗi 10 sản phẩm, web khác lưu sau mỗi trang.
 4. Muốn dừng: **⏹ DỪNG LINK ĐANG QUÉT** hoặc **⏹ DỪNG TẤT CẢ**. Phần đã đọc vẫn được lưu.
 5. Muốn lấy thêm phần còn thiếu: **⏩ QUÉT TIẾP**.
 
@@ -118,18 +118,21 @@ Dành cho người sửa code. Đổi logic thì sửa ở đây và thêm 1 dò
 
 - **DANH MỤC**: `Crawler.gs` gắn `#danhmuc=<từ khoá>` vào link. `category_url` đổi thành link tìm kiếm theo thứ tự: `search_url` > thay tham số tìm kiếm có sẵn trong link > mẫu có sẵn (SIHI, Taobao) > báo lỗi, không đoán.
 - **Web cần đăng nhập**: `HtmlAdapter.to_chrome` gọi `Bridge.request(kind='page')`. Tiện ích chờ cấp quyền, chờ đăng nhập, cuộn hết trang rồi gửi HTML đã bỏ script và ô nhập liệu về 127.0.0.1. Chờ người dùng `VERIFY_S` = 30 phút, xong thì tính lại giờ đọc trang.
-- **Dừng / lỗi giữa trang** (SIHI, Taobao, 1688): lưu phần đã đọc với `partial=True`. QUÉT TIẾP làm lại đúng trang đó, bỏ qua sản phẩm đã lưu.
+- **Dừng / lỗi giữa trang** (Taobao, 1688): lưu phần đã đọc với `partial=True`. QUÉT TIẾP làm lại đúng trang đó, bỏ qua sản phẩm đã lưu.
 - **QUÉT TIẾP web khác**: tangma bỏ qua nhóm đã có. Shopify và web lạ đi tiếp từ trang sau. Yupoo, Nike, justdrops quét lại từ đầu, chỉ thêm / cập nhật. QUÉT TIẾP không đánh dấu REMOVED.
+- **SIHI lưu từng đợt**: cứ 10 sản phẩm (`SAVE_EVERY`) trả 1 `PageResult(partial=True)` để ghi Sheet ngay, hết trang thì ghi phần còn lại rồi sang trang sau, đúng khoảng O / P.
+- **SIHI QUÉT TIẾP**: đọc lại danh sách từ trang O, bỏ qua mọi sản phẩm đã lưu của link đó. Không dùng mốc trang, nên sản phẩm lỗi ở trang trước vẫn được lấy.
 - **SIHI**: sản phẩm lặp giữa các trang chỉ đọc 1 lần. 1 sản phẩm lỗi thì bỏ qua và báo PARTIAL kèm ID, 5 lỗi liên tiếp thì lưu rồi dừng.
 - **AI nhóm ảnh** (`album53.py`): mỗi sản phẩm chỉ hỏi AI 1 lần, chờ tối đa 40 giây. Lỗi 2 lần liên tiếp thì nghỉ AI 10 phút, trong lúc đó tách riêng từng lựa chọn.
 - **1 link lỗi bất ngờ**: ghi FAILED, worker chạy tiếp link sau.
-- **Tiến độ** (`progress.py`): ghi vào STATUS của CRAWLER CONTROL và ô N1 của PYTHON QUEUE, tối đa 15 giây / lần.
+- **Tiến độ** (`progress.py`): ghi `trang 2/3 | SP 8/48 | đã lưu 40 sản phẩm` vào STATUS của CRAWLER CONTROL và ô N1 của PYTHON QUEUE, 15 giây / lần và sau mỗi lần lưu.
 - **Dừng**: chỉ qua cột STATUS của PYTHON QUEUE (`STOP_REQUESTED`, `CANCELLED`).
 - **Hàng đợi**: worker ghi theo số dòng, nên không dọn hàng đợi khi có link đang chạy.
 
 **Test**: chạy từng file `tests/test_*.py` bằng `.venv\Scripts\python.exe`, `tests/test_*.js` bằng `node`. Đặt `PLAYWRIGHT_BROWSERS_PATH` như trong config.bat trước.
 
 ## Nhật ký đổi logic
+- 2026-12-18: SIHI lưu sau mỗi 10 sản phẩm; QUÉT TIẾP bỏ qua mọi sản phẩm đã lưu và quay lại lấy sản phẩm lỗi; STATUS ghi rõ trang / sản phẩm / đã lưu.
 - 2026-12-18: AI miễn phí quá tải không còn làm mỗi sản phẩm chờ 2,5 phút.
 - 2026-12-18: gộp HUONG_DAN_54.txt và HUONG_DAN_57.txt vào file này.
 - 2026-12-18 (V5.8): sửa worker sập lặp do thiếu `progress55.py`, thay bằng `progress.py`; bỏ sheet CRAWLER PROGRESS / COMMANDS; thêm cột DANH MỤC; web cần đăng nhập đọc bằng Chrome thường; lưu phần đã đọc khi dừng hoặc lỗi giữa trang; SIHI bỏ qua sản phẩm lỗi và sản phẩm lặp.

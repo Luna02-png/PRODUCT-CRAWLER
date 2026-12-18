@@ -286,6 +286,7 @@ class Worker:
                 self.mem_index.setdefault(f'{r[0]}|{r[2]}', set()).add(r[1])
         had_members = any(r[0] == source and r[1] == normal and r[6] == 'ACTIVE' for r in self.mem.rows)
         seen_ids, total, pages, final, err = set(), 0, 0, 'COMPLETE', ''
+        page_nos = set()
         missing_tiers = set()
         n_dups = 0
         done_ids, done_images, resume = set(), set(), None
@@ -300,7 +301,10 @@ class Worker:
             if tb and resume and resume.get('range') != cfg['page_range']:
                 resume = None
             msg = f'  QUÉT TIẾP: link này đã có {len(done_ids)} SP.'
-            if cfg.get('type') != 'tangma':
+            if cfg.get('type') == 'sihi':
+                msg += ' Đọc lại danh sách từng trang, bỏ qua SP đã có.'
+                resume = None
+            elif cfg.get('type') != 'tangma':
                 if resume and resume.get('next'):
                     msg += f" Lần trước dừng ở trang {resume.get('page')} -> quét tiếp từ trang sau."
                 else:
@@ -317,6 +321,7 @@ class Worker:
         ctx.worker=self
         ctx.chrome=getattr(self,'chrome',None)
         t0 = time.time()
+        self.progress.emit(force=True, ĐÃ_LƯU=f'{total} sản phẩm', THÔNG_BÁO='Đang mở link')
         try:
             if cfg.get('type') in ('taobao','ali1688') and hasattr(self,'chrome'):
                 from .chrome52 import pages as chrome_pages
@@ -337,19 +342,21 @@ class Worker:
                     self.save_dups(job, res.dups)
                     n_dups += len(res.dups)
                 seen_ids.update(p.product_id for p in res.products)
-                total, pages = len(seen_ids | done_ids), (pages + 1 if tb else res.page_no)
+                page_nos.add(res.page_no)
+                total, pages = len(seen_ids | done_ids), (len(page_nos) if tb else res.page_no)
                 if res.partial:      # trang dở: QUÉT TIẾP làm lại đúng trang này, bỏ qua SP đã lưu
                     point = {'page': res.page_no - 1, 'next': res.url, 'partial': True}
                 else:
                     point = {'page': res.page_no, 'next': res.next_url}
                 self.resume_set(source, normal, {'range': cfg.get('page_range',''), 'url': res.url, 'when': now(), **point})
                 ms = int((time.time() - t) * 1000)
-                self.say(f'  Trang {res.page_no}: {len(res.products)} SP ({len(new_ids)} mới) | tổng {total} | đã lưu' + (' (trang dở)' if res.partial else ''))
+                self.say(f'  Trang {res.page_no}: {len(res.products)} SP ({len(new_ids)} mới) | tổng {total} | đã lưu' + (' (chưa hết trang)' if res.partial else ''))
                 self.sheet_log(job, 'COLLECTION', 'PAGE', 'SAVED', res.http, res.page_no, len(res.products), ms,
                                res.note or res.url)
                 self.book.queue_update(job['row'], **{'PRODUCT COUNT': total})
                 self.book.control_update(job['control_row'], count=total)
-                self.progress.emit(force=True,TRANG=res.page_no,ĐÃ_LƯU=f'{total} sản phẩm',THÔNG_BÁO='Đã lưu trang vào Sheets')
+                where = str(self.progress.fields.get('TRANG', ''))      # giữ '2/3' do bộ đọc ghi
+                self.progress.emit(force=True,TRANG=where if where.startswith(f'{res.page_no}/') else res.page_no,ĐÃ_LƯU=f'{total} sản phẩm',THÔNG_BÁO='Vừa lưu vào Sheet')
                 if stop():
                     final = 'STOPPED'
                     break

@@ -91,7 +91,7 @@ def separate(w,links,stop):
             threading.Thread(target=call,daemon=True).start()
             reporter=getattr(w,'progress',None)
             if reporter:
-                reporter.emit(force=True,THÔNG_BÁO='Đang phân loại bằng AI miễn phí')
+                reporter.emit(THÔNG_BÁO='Đang phân loại bằng AI miễn phí')
             limit=time.monotonic()+AI_WAIT
             while not done.wait(.5):
                 if stop():

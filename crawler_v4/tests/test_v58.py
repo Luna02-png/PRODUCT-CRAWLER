@@ -10,7 +10,7 @@ from crawler.adapters import Ctx
 from crawler.fetcher import LoginRequiredError
 
 wk, book, Q = C.wk, C.book, C.Q
-sihi.time = types.SimpleNamespace(sleep=lambda s: None)
+sihi.time = types.SimpleNamespace(sleep=lambda s: None, monotonic=lambda: 0.0)
 applied = []
 album53.apply = lambda w, entries: applied.extend(entries)      # phần ghi ảnh cần API Sheets thật
 KEY = {h: i for i, h in enumerate(S.QUEUE_HDR)}
@@ -94,6 +94,54 @@ assert r['STATUS'].startswith('PARTIAL') and '12' in r['ERROR MESSAGE'] and save
 # SIHI đòi đăng nhập -> báo đúng trạng thái
 s = use(Sihi()); s.code = '401'
 assert job(HOME + 'searchResult?keyword=x', 'p1:1')['STATUS'].startswith('LOGIN REQUIRED')
+
+# 3b. lưu sau mỗi 10 SP; STATUS ghi trang, SP thứ mấy, đã lưu bao nhiêu
+big = {1: [str(i) for i in range(100, 125)], 2: [str(i) for i in range(200, 212)], 3: [str(i) for i in range(300, 312)]}
+class Big(Sihi):
+    PAGES = big
+    def post(self, url, json, timeout, headers):
+        r = super().post(url, json, timeout, headers)
+        if url.endswith('keywordQuery'):
+            r.json()['data']['total'] = 48 * 3
+        return r
+sizes, real_save = [], wk.save_page
+wk.save_page = lambda j, ps, h: (sizes.append(len(ps)), real_save(j, ps, h))[1]
+shown, real_ctrl = [], book.control_update
+book.control_update = lambda row, **f: (shown.append(f['status']) if 'status' in f else None, real_ctrl(row, **f))[1]
+s = use(Big()); wk.progress_every = 0
+from crawler import progress as P
+P.Progress.EVERY = 0
+r = job(HOME + '#danhmuc=many', 'p2:3')                      # O=2, P=3: chỉ trang 2 và 3
+assert r['STATUS'] == 'COMPLETE' and r['PRODUCT COUNT'] == '24' and sizes == [10, 2, 10, 2], (r, sizes)
+assert saved('many') == sorted(big[2] + big[3])
+assert any('trang 2/3 | SP 12/12 | đã lưu 10 sản phẩm' in x for x in shown), shown[:20]
+assert any('trang 3/3' in x and 'đã lưu 22 sản phẩm' in x for x in shown), shown[-5:]
+
+# 3c. mất kết nối Google Sheet / sập giữa trang: các đợt 10 SP trước đó vẫn còn; QUÉT TIẾP không đọc lại, không trùng dòng
+s = use(Big()); n = {'v': 0}
+def broken(j, ps, h):
+    n['v'] += 1
+    if n['v'] == 3:
+        raise ConnectionError('mất mạng')
+    return real_save(j, ps, h)
+wk.save_page = broken
+r = job(HOME + '#danhmuc=cut', 'p1:2')
+assert r['STATUS'].startswith('PARTIAL') and len(saved('cut')) == 20, (r, len(saved('cut')))
+wk.save_page = real_save
+s = use(Big())
+r = job(HOME + '#danhmuc=cut', 'p1:2', 'CONTINUE')
+assert r['STATUS'].startswith('COMPLETE') and not set(s.details) & set(big[1][:20]) and len(s.details) == 17, (r, s.details)
+keys = [tuple(x[i] for i in (0, 4)) for x in book.ws[S.VIEW].data if x[1].endswith('keyword=cut')]
+assert len(keys) == len(set(keys)) == 37 == len(saved('cut')), len(keys)
+
+# 3d. SP lỗi ở trang 1 rồi bị dừng ở trang 2: QUÉT TIẾP vẫn quay lại lấy SP lỗi
+s = use(Big()); s.bad = {'103'}; s.stop_at = '205'
+r = job(HOME + '#danhmuc=back', 'p1:2')
+assert r['STATUS'].startswith('STOPPED') and len(saved('back')) == 24 + 6, (r, len(saved('back')))
+s = use(Big())
+r = job(HOME + '#danhmuc=back', 'p1:2', 'CONTINUE')
+assert s.details[0] == '103' and len(saved('back')) == 37 and r['STATUS'].startswith('COMPLETE'), (r, s.details)
+book.control_update = real_ctrl
 
 # 4. đổi DANH MỤC thành link tìm kiếm
 sites = {'_default': {}, 'abc.com': {'search_url': 'https://abc.com/find/{q}'}}

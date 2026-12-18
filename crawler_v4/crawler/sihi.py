@@ -9,6 +9,8 @@ from .fetcher import LoginRequiredError
 BASE='https://product.sihidropshipping.com'
 API=BASE+'/prod-api/vip/aliProduct/v2/kbvwby/'
 
+SAVE_EVERY=10     # lưu vào Sheet sau mỗi bấy nhiêu sản phẩm, không chờ hết trang
+
 class Stopped(Exception):
     pass
 
@@ -168,9 +170,9 @@ class Adapter:
             except Stopped:return
             return
         start,end=pagespec(ctx.cfg.get('page_range'))
-        if ctx.resume and ctx.resume.get('next'):start=max(start,int(ctx.resume['page'])+1)
-        n=start;seen=set();done=set();failed=[];streak=0
-        redo=set(ctx.done_ids) if ctx.resume and ctx.resume.get('partial') else set()
+        # QUÉT TIẾP: đọc lại danh sách từ trang đầu (1 lần gọi / trang), bỏ qua mọi SP đã lưu của link này.
+        # Không nhảy trang: SP lỗi ở trang trước, hoặc bị SIHI đổi sang trang khác, vẫn được lấy.
+        n=start;seen=set();done=set(ctx.done_ids);failed=[];streak=0
         try:
             while not ctx.should_stop():
                 data=self.post('keywordQuery',{'keyword':q['keyword'][0],'pageNo':n,'pageSize':48})
@@ -182,18 +184,21 @@ class Adapter:
                 ids=frozenset(str(r.get('offerId','')) for r in rows)
                 if '' in ids or ids in seen:raise RuntimeError('SIHI trả trang lặp hoặc thiếu ID')
                 seen.add(ids)
-                products=[]
-                part=lambda:PageResult(n,target+'&pageNo='+str(n),products,partial=True,note='SIHI API — trang dở, đã lưu phần đọc được')
+                products=[];count=0;began=time.monotonic()
+                part=lambda:PageResult(n,target+'&pageNo='+str(n),products,partial=True,note='SIHI API — lưu từng đợt trong trang')
                 reporter=getattr(getattr(ctx,'worker',None),'progress',None)
                 for i,row in enumerate(rows,1):
                     pid=str(row['offerId'])
-                    if pid in done or pid in redo:continue      # SIHI lặp lại SP giữa các trang
-                    if ctx.should_stop():yield part();return
+                    if pid in done:continue      # đã lưu, hoặc SIHI lặp lại SP giữa các trang
+                    if ctx.should_stop():
+                        if products:yield part()
+                        return
                     if reporter:reporter.emit(TRANG=f'{n}/{min(end or maxpage,maxpage)}',SẢN_PHẨM=f'{i}/{len(rows)}',THÔNG_BÁO='SIHI: đọc chi tiết và ảnh thật từ API')
                     try:
-                        products.append(self.product(row));done.add(pid);streak=0
+                        products.append(self.product(row));done.add(pid);count+=1;streak=0
                     except Stopped:
-                        yield part();return
+                        if products:yield part()
+                        return
                     except Exception as exc:
                         # 1 SP lỗi: bỏ qua và báo cuối lần quét. Lỗi liên tiếp hoặc cần đăng nhập: lưu rồi dừng.
                         failed.append(pid);streak+=1
@@ -201,10 +206,13 @@ class Adapter:
                         if streak>=5 or isinstance(exc,LoginRequiredError):
                             if products:yield part()
                             raise
-                redo=set()
+                    if len(products)>=SAVE_EVERY:
+                        yield part()
+                        products=[]
                 last=n>=min(end or maxpage,maxpage)
                 yield PageResult(n,target+'&pageNo='+str(n),products,next_url='' if last else target+'&pageNo='+str(n+1),
-                                 note=f'SIHI API — {len(products)} sản phẩm, total={total}')
+                                 note=f'SIHI API — trang có {len(rows)} SP, đọc mới {count}, total={total}')
+                ctx.log(f'  Trang {n} xong: đọc {count}/{len(rows)} SP (còn lại đã có sẵn hoặc lỗi), {time.monotonic()-began:.0f} giây.')
                 if last:
                     if failed:raise RuntimeError(f"{len(failed)} SP SIHI chưa đọc được, chạy lại link để lấy: {', '.join(failed[:10])}")
                     return
