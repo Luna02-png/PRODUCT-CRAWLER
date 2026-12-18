@@ -1,0 +1,13 @@
+.venv/
+browser_profile/
+logs/
+state/
+__pycache__/
+.playwright-mcp/
+*.pyc
+openrouter.key
+*.key
+
+# rieng tung may, khong dua len GitHub
+config.bat
+Chrome52/pair.js

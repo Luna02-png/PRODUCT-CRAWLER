@@ -1,0 +1,27 @@
+{
+  "manifest_version": 3,
+  "name": "Product Crawler 5.8.0 • Album ảnh",
+  "version": "5.8.0",
+  "minimum_chrome_version": "120",
+  "permissions": [
+    "alarms",
+    "scripting"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1/*",
+    "https://s.taobao.com/*",
+    "https://*.1688.com/*",
+    "https://item.taobao.com/*",
+    "https://detail.tmall.com/*",
+    "https://detail.tmall.hk/*"
+  ],
+  "optional_host_permissions": [
+    "https://*/*"
+  ],
+  "background": {
+    "service_worker": "worker.js"
+  },
+  "action": {
+    "default_title": "Kiểm tra kết nối / cho phép đọc web đang chờ"
+  }
+}

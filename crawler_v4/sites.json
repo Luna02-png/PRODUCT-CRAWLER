@@ -1,0 +1,68 @@
+{
+  "// HƯỚNG DẪN": "Mỗi web 1 mục, khoá = tên miền. type: shopify | nike_launch | justdrops | html | auto. browser=true: luôn dùng Chrome. login=true: cần đăng nhập (chạy tools/login_browser.bat 1 lần). details=true: mở từng trang SP để lấy thêm mã/giá/size (chậm hơn). product_link_regex / next_selector / page_param: chỉnh khi web lạ, xem báo cáo tools/probe_url.bat.",
+  "_default": {
+    "type": "auto",
+    "details": false,
+    "max_pages": 500
+  },
+  "dopekicksworld.com": {
+    "source": "DOPE",
+    "type": "shopify"
+  },
+  "rapcrushers.com": {
+    "source": "RAPCRUSHERS",
+    "type": "shopify"
+  },
+  "kickscrew.com": {
+    "source": "KICKSCREW",
+    "type": "shopify",
+    "browser_fallback": true
+  },
+  "nike.com": {
+    "source": "NIKE_SNKRS",
+    "type": "nike_launch",
+    "details": true
+  },
+  "justdrops.com": {
+    "source": "JUSTDROPS",
+    "type": "justdrops"
+  },
+  "sneakerbardetroit.com": {
+    "source": "SNEAKERBARDETROIT",
+    "type": "sneakerbardetroit"
+  },
+  "tangma2088.com": {
+    "source": "TANGMA",
+    "type": "tangma",
+    "browser": false,
+    "login": false,
+    "timeout_s": 150,
+    "http_retries": 6,
+    "keep_params": [
+      "path"
+    ]
+  },
+  "yupoo.com": {
+    "source": "YUPOO",
+    "source_from_subdomain": true,
+    "type": "yupoo",
+    "details": false,
+    "keep_params": [
+      "tab",
+      "uid"
+    ],
+    "max_pages": 200,
+    "split_if_no_size": true,
+    "album_split_by_caption": true,
+    "album_all_images": false,
+    "album_group_similar": true,
+    "album_dedupe_shop": true,
+    "ai": true,
+    "ai_model": [
+      "google/gemma-4-31b-it:free",
+      "nvidia/nemotron-3.5-super-vl:free",
+      "google/gemma-4-26b-a4b-it:free"
+    ],
+    "ai_batch": 30
+  }
+}

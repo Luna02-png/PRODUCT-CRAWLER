@@ -1,0 +1,7 @@
+Dành cho Crawler V5.1 đã cài bản sửa O1 V5.1.1. Không sửa Apps Script.
+1. Giải nén vào thư mục có run.py và config.bat. Giữ nguyên thư mục TaobaoChrome. Dừng worker bằng stop_worker.bat. Nếu có link Taobao đang chờ tự chạy, kiểm tra hàng đợi trước khi bật lại.
+2. Trong Chrome thường mở chrome://extensions, bật Chế độ dành cho nhà phát triển, bấm Tải tiện ích đã giải nén (Load unpacked), chọn TaobaoChrome chứa manifest.json. Ghim tiện ích ở biểu tượng mảnh ghép.
+3. Mở trang tìm kiếm s.taobao.com/search trong Chrome thường. Chỉ thao tác khi thấy kết quả và đã hoàn tất xác minh. Cuộn để tải sản phẩm, bấm tiện ích Taobao • Lưu trang sản phẩm. Kiểm tra số lượng rồi lưu. Chuyển trang thủ công và lặp lại. Chỉ lấy thẻ sản phẩm có trong trang tại thời điểm bấm. Không đọc cookie hay chuyển phiên đăng nhập.
+4. Chạy NHAP_TAOBAO_CHROME.bat, chọn một hoặc nhiều TB_Chrome_*.json. Kiểm tra bản xem trước. Enter hủy. Gõ NHAP rồi Enter mới ghi vào bảng theo config.bat. Dùng Python có tkinter. Sao lưu Sheet trước lần đầu.
+5. Dữ liệu ghi vào PRODUCT VIEW, PRODUCT DATABASE và COLLECTION MEMBERS theo ID như V5.1. Không tự xóa hàng, không đổi trạng thái hàng đợi, không cập nhật mốc quét tự động. Gộp theo từ khóa và tab, không tách bộ lọc khác. Nếu đã có ID, trường có dữ liệu sẽ cập nhật, trường trống có thể giữ giá trị cũ. Thẻ không có link trực tiếp hoặc khác bố cục có thể thiếu trường. Kiểm tra trước khi nhập nhiều trang.
+6. Có thể tắt hoặc gỡ tiện ích sau khi dùng. Bật lại start_worker.bat khi cần chạy hàng đợi cũ.

@@ -1,0 +1,48 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Node.js
+node_modules/
+
+# Environment and credentials
+.env
+.env.*
+!.env.example
+*credentials*
+*service-account*
+*secret*
+*token*
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Browser sessions
+user_data/
+browser_profile/
+playwright/.auth/
+storage_state.json
+cookies.json
+
+# Temporary files
+*.log
+*.tmp
+.cache/
+temp/
+tmp/
+
+# Backups and generated archives
+*.zip
+*.7z
+*.rar
+
+# Windows
+Thumbs.db
+desktop.ini
+# SneakerNews Chrome profile (cookies Cloudflare)
+sneakernews_chrome_profile/
+sneakernews_chrome_ua.json
