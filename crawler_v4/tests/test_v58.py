@@ -163,4 +163,30 @@ ok = chrome52.allowed_page
 assert ok('https://shop.com/a?b=1')
 assert not any(ok(u) for u in ('http://shop.com/', 'https://localhost/', 'https://10.0.0.1/', 'https://u:p@shop.com/',
                                'https://shop.com:8443/', 'file:///c:/x', 'https://nas.local/'))
+
+# 9. AI miễn phí quá tải: chỉ thử 1 lần, 2 sản phẩm lỗi thì nghỉ AI, việc cào không phải chờ
+import tempfile
+from crawler import ai as AI
+slept, posts = [], []
+cli = AI.OpenRouterAI('k', ['a/b:free'], sleep=slept.append)
+cli.session = types.SimpleNamespace(post=lambda *a, **k: posts.append(1) or types.SimpleNamespace(
+    status_code=429, json=lambda: {'error': {'message': 'busy'}}))
+says = []
+aw = types.SimpleNamespace(state_dir=tempfile.mkdtemp(), sites={'x': {'ai_model': ['a/b:free']}}, say=says.append)
+real_make, AI.make_ai = AI.make_ai, lambda *a, **k: cli
+real_time, album53.time = album53.time, types.SimpleNamespace(sleep=lambda s: None, time=__import__('time').time, monotonic=__import__('time').monotonic)
+for n in range(6):
+    info = {'album': [], 'skuAlbums': [{'key': f'{n}{c}', 'label': c, 'album': [f'https://cbu01.alicdn.com/{n}{c}.jpg']} for c in 'ab']}
+    groups, waiting = album53.prepare(aw, info, lambda: False)
+    assert len(groups) == 2 and not waiting, groups        # vẫn ra đủ từng lựa chọn
+assert len(posts) == 2 and not slept, (posts, slept)
+assert any('busy' in m for m in says) and any('tạm nghỉ AI' in m for m in says), says
+# AI treo không trả lời: quá giờ thì bỏ
+hang = __import__('threading').Event()
+cli.chat = lambda content: hang.wait(20) or {}
+album53.AI_WAIT, aw.album_off_until = 1, 0
+assert album53.separate(aw, ['https://cbu01.alicdn.com/h1.jpg', 'https://cbu01.alicdn.com/h2.jpg'], lambda: False)[1] is True
+assert any('TimeoutError' in m for m in says), says
+hang.set()
+AI.make_ai, album53.time = real_make, real_time
 print('V5.8 OK')

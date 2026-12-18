@@ -13,6 +13,8 @@ from .chrome52 import allowed
 HEADER='ALBUM ẢNH'
 MARK=re.compile(r'^\[MẪU (\d+)\] ')
 WAIT='[CHỜ KIỂM TRA] '
+AI_WAIT=40       # giây tối đa chờ AI cho 1 sản phẩm
+AI_PAUSE=600     # AI lỗi 2 lần liên tiếp thì nghỉ AI bấy nhiêu giây
 
 
 def urls(data):
@@ -74,6 +76,7 @@ def separate(w,links,stop):
             done=threading.Event()
             result={}
             client.should_stop=cancelled.is_set
+            client.tries=1
             def cancellable_sleep(seconds):
                 if cancelled.wait(seconds):
                     raise InterruptedError('Đã dừng phân loại AI')
@@ -89,16 +92,21 @@ def separate(w,links,stop):
             reporter=getattr(w,'progress',None)
             if reporter:
                 reporter.emit(force=True,THÔNG_BÁO='Đang phân loại bằng AI miễn phí')
+            limit=time.monotonic()+AI_WAIT
             while not done.wait(.5):
                 if stop():
                     cancelled.set()
                     return [links],True
+                if time.monotonic()>limit:
+                    cancelled.set()
+                    raise TimeoutError(f'AI không trả lời trong {AI_WAIT} giây')
             if stop():
                 cancelled.set()
                 return [links],True
             if 'error' in result:
                 raise result['error']
             answer=result['answer']
+            w.album_fails=0
             if answer.get('uncertain') is not False:
                 return [links],True
             groups=validated(answer['groups'],len(links))
@@ -106,9 +114,15 @@ def separate(w,links,stop):
             path.write_text(json.dumps(groups))
         return [[links[i-1] for i in g] for g in groups],False
     except Exception as exc:
-        w.say(f'Album: AI miễn phí chưa phân loại được ({type(exc).__name__}). Chờ kiểm tra.')
+        w.say(f'Album: AI miễn phí không phân loại được, tách riêng từng lựa chọn ({type(exc).__name__}: {str(exc)[:150]})')
+        w.album_fails=getattr(w,'album_fails',0)+1
         if isinstance(exc,PermissionError):
             w.album_off_until=time.time()+1800
+        elif w.album_fails>=2:
+            # AI đang quá tải: không bắt từng sản phẩm phải chờ. Hết giờ nghỉ thì thử lại.
+            w.album_off_until=time.time()+AI_PAUSE
+            w.album_fails=0
+            w.say(f'Album: tạm nghỉ AI {AI_PAUSE//60} phút, vẫn cào bình thường.')
         return [links],True
 
 

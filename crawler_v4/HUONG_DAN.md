@@ -121,6 +121,7 @@ Dành cho người sửa code. Đổi logic thì sửa ở đây và thêm 1 dò
 - **Dừng / lỗi giữa trang** (SIHI, Taobao, 1688): lưu phần đã đọc với `partial=True`. QUÉT TIẾP làm lại đúng trang đó, bỏ qua sản phẩm đã lưu.
 - **QUÉT TIẾP web khác**: tangma bỏ qua nhóm đã có. Shopify và web lạ đi tiếp từ trang sau. Yupoo, Nike, justdrops quét lại từ đầu, chỉ thêm / cập nhật. QUÉT TIẾP không đánh dấu REMOVED.
 - **SIHI**: sản phẩm lặp giữa các trang chỉ đọc 1 lần. 1 sản phẩm lỗi thì bỏ qua và báo PARTIAL kèm ID, 5 lỗi liên tiếp thì lưu rồi dừng.
+- **AI nhóm ảnh** (`album53.py`): mỗi sản phẩm chỉ hỏi AI 1 lần, chờ tối đa 40 giây. Lỗi 2 lần liên tiếp thì nghỉ AI 10 phút, trong lúc đó tách riêng từng lựa chọn.
 - **1 link lỗi bất ngờ**: ghi FAILED, worker chạy tiếp link sau.
 - **Tiến độ** (`progress.py`): ghi vào STATUS của CRAWLER CONTROL và ô N1 của PYTHON QUEUE, tối đa 15 giây / lần.
 - **Dừng**: chỉ qua cột STATUS của PYTHON QUEUE (`STOP_REQUESTED`, `CANCELLED`).
@@ -129,6 +130,7 @@ Dành cho người sửa code. Đổi logic thì sửa ở đây và thêm 1 dò
 **Test**: chạy từng file `tests/test_*.py` bằng `.venv\Scripts\python.exe`, `tests/test_*.js` bằng `node`. Đặt `PLAYWRIGHT_BROWSERS_PATH` như trong config.bat trước.
 
 ## Nhật ký đổi logic
+- 2026-12-18: AI miễn phí quá tải không còn làm mỗi sản phẩm chờ 2,5 phút.
 - 2026-12-18: gộp HUONG_DAN_54.txt và HUONG_DAN_57.txt vào file này.
 - 2026-12-18 (V5.8): sửa worker sập lặp do thiếu `progress55.py`, thay bằng `progress.py`; bỏ sheet CRAWLER PROGRESS / COMMANDS; thêm cột DANH MỤC; web cần đăng nhập đọc bằng Chrome thường; lưu phần đã đọc khi dừng hoặc lỗi giữa trang; SIHI bỏ qua sản phẩm lỗi và sản phẩm lặp.
 - 2026-12-18 (V5.7): thêm SIHI.

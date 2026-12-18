@@ -70,6 +70,7 @@ class OpenRouterAI:
         self._lock = threading.Lock()
         self._cache = None
         self.calls = 0
+        self.tries = 4          # album SIHI / Taobao / 1688 đặt 1: AI bận thì bỏ qua ngay
 
     # ------------------------------------------------------------ cache
     def _cache_all(self) -> dict:
@@ -110,7 +111,7 @@ class OpenRouterAI:
         if len(self.models) > 1:
             body['models'] = self.models          # OpenRouter falls back to the next model when one is busy
         last = None
-        for attempt in range(4):
+        for attempt in range(self.tries):
             wait = self.min_interval - (time.time() - self._last)
             if wait > 0:
                 self._sleep(wait)
@@ -126,7 +127,8 @@ class OpenRouterAI:
                         quota_used_up()
                         raise QuotaError('OpenRouter: hết lượt AI miễn phí hôm nay (reset 7h sáng giờ VN). ' + why)
                     last = RuntimeError('429 ' + why)          # per-minute limit / model busy -> wait, retry
-                    self._sleep(15 * (attempt + 1))
+                    if attempt + 1 < self.tries:
+                        self._sleep(15 * (attempt + 1))
                     continue
                 if r.status_code in (401, 402, 403):
                     raise PermissionError(f'OpenRouter từ chối key (HTTP {r.status_code}): '
